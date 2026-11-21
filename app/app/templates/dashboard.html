@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="muted">{% if user.role == 'user' %}Your tickets{% else %}All tickets{% endif %} at a glance</p>
+
+<div class="stats">
+  <a class="stat" href="/tickets"><span class="num">{{ stats.total }}</span><span>Total</span></a>
+  {% for s, n in stats.by_status.items() %}
+  <a class="stat" href="/tickets?status={{ s }}"><span class="num">{{ n }}</span><span class="badge s-{{ s|replace(' ', '-')|lower }}">{{ s }}</span></a>
+  {% endfor %}
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>By priority</h2>
+    {% set maxp = (stats.by_priority.values()|max) or 1 %}
+    {% for p, n in stats.by_priority.items() %}
+    <div class="bar-row">
+      <span class="bar-label">{{ p }}</span>
+      <span class="bar"><span class="bar-fill p-{{ p|lower }}" style="width: {{ (n / maxp * 100)|round }}%"></span></span>
+      <span class="bar-num">{{ n }}</span>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Recently updated</h2>
+    {% if recent %}
+    <ul class="recent">
+      {% for t in recent %}
+      <li><a href="/tickets/{{ t.id }}">#{{ t.id }} {{ t.title }}</a>
+        <span class="badge s-{{ t.status|replace(' ', '-')|lower }}">{{ t.status }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No tickets yet. <a href="/tickets/new">Raise one</a>.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Tickets{% endblock %}
+{% block content %}
+<div class="head-row">
+  <h1>Tickets</h1>
+  <a class="btn" href="/tickets/new">+ New ticket</a>
+</div>
+
+<div class="filters">
+  <a href="/tickets" class="{% if not current %}active{% endif %}">All</a>
+  {% for s in statuses %}
+  <a href="/tickets?status={{ s }}" class="{% if current == s %}active{% endif %}">{{ s }}</a>
+  {% endfor %}
+</div>
+
+{% if tickets %}
+<table class="table">
+  <thead><tr><th>#</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Raised by</th><th>Created</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}
+    <tr>
+      <td>{{ t.id }}</td>
+      <td><a href="/tickets/{{ t.id }}">{{ t.title }}</a></td>
+      <td>{{ t.category }}</td>
+      <td><span class="pri p-{{ t.priority|lower }}">{{ t.priority }}</span></td>
+      <td><span class="badge s-{{ t.status|replace(' ', '-')|lower }}">{{ t.status }}</span></td>
+      <td>{{ t.created_by.username }}</td>
+      <td>{{ t.created_at.strftime('%d %b %Y %H:%M') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card"><p class="muted">No tickets{% if current %} with status {{ current }}{% endif %}.</p></div>
+{% endif %}
+{% endblock %}

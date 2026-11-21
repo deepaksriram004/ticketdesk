@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TicketDesk{% endblock %} · TicketDesk</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {% if user %}
+  <header class="topbar">
+    <a class="brand" href="/dashboard">TicketDesk</a>
+    <nav>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/tickets">Tickets</a>
+      <a href="/tickets/new" class="btn btn-small">+ New ticket</a>
+      {% if user.role == 'admin' %}<a href="/admin/users">Users</a>{% endif %}
+    </nav>
+    <div class="who">
+      <span>{{ user.username }} <span class="role">{{ user.role }}</span></span>
+      <form method="post" action="/logout"><button class="link">Sign out</button></form>
+    </div>
+  </header>
+  {% endif %}
+  <main class="{% if user %}page{% else %}page-narrow{% endif %}">
+    {% if flash %}<div class="flash flash-{{ flash.kind }}">{{ flash.message }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

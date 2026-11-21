@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users &amp; roles</h1>
+<p class="muted">user: raises and views own tickets · agent: works all tickets · admin: agent + manages roles</p>
+<table class="table">
+  <thead><tr><th>#</th><th>Username</th><th>Role</th><th>Joined</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.id }}</td>
+      <td>{{ u.username }}</td>
+      <td><span class="role">{{ u.role }}</span></td>
+      <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+      <td>
+        {% if u.id != user.id %}
+        <form method="post" action="/admin/users/{{ u.id }}/role" class="inline">
+          <select name="role">{% for r in roles %}<option {% if r == u.role %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+          <button class="btn btn-small">Save</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

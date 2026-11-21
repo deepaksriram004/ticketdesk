@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}New ticket{% endblock %}
+{% block content %}
+<h1>Raise a support request</h1>
+<form class="card form" method="post" action="/tickets/new">
+  <label>Title <input name="title" required maxlength="200" placeholder="e.g. Laptop not connecting to VPN"></label>
+  <div class="grid2">
+    <label>Category
+      <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label>Priority
+      <select name="priority">{% for p in priorities %}<option {% if p == 'Medium' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <label>Description <textarea name="description" rows="6" required placeholder="What happened, when, and any error messages"></textarea></label>
+  <p class="muted small">You can attach screenshots or documents after creating the ticket.</p>
+  <button class="btn" type="submit">Create ticket</button>
+</form>
+{% endblock %}

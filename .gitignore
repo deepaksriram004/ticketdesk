@@ -29,3 +29,9 @@ venv/
 # Terraform plan files
 *.plan
 build/
+
+*.db
+uploads/
+
+*.db
+uploads/

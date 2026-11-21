@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }}{% endblock %}
+{% block content %}
+<p class="muted small"><a href="/tickets">&larr; All tickets</a></p>
+<div class="head-row">
+  <h1>#{{ ticket.id }} {{ ticket.title }}</h1>
+  <span class="badge big s-{{ ticket.status|replace(' ', '-')|lower }}">{{ ticket.status }}</span>
+</div>
+
+<div class="grid2 wide-left">
+  <section class="card">
+    <dl class="meta">
+      <div><dt>Category</dt><dd>{{ ticket.category }}</dd></div>
+      <div><dt>Priority</dt><dd><span class="pri p-{{ ticket.priority|lower }}">{{ ticket.priority }}</span></dd></div>
+      <div><dt>Raised by</dt><dd>{{ ticket.created_by.username }}</dd></div>
+      <div><dt>Created</dt><dd>{{ ticket.created_at.strftime('%d %b %Y %H:%M') }}</dd></div>
+    </dl>
+    <h2>Description</h2>
+    <p class="desc">{{ ticket.description }}</p>
+
+    <h2>Attachments</h2>
+    {% if ticket.attachments %}
+    <ul class="files">
+      {% for a in ticket.attachments %}
+      <li><a href="/attachments/{{ a.id }}">{{ a.filename }}</a>
+        <span class="muted small">{{ (a.size_bytes / 1024)|round(1) }} KB · {{ a.uploaded_by.username }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No attachments.</p>{% endif %}
+
+    {% if ticket.status != 'Closed' %}
+    <form class="upload" method="post" action="/tickets/{{ ticket.id }}/attachments" enctype="multipart/form-data">
+      <input type="file" name="file" required accept=".png,.jpg,.jpeg,.pdf,.txt">
+      <button class="btn btn-small" type="submit">Upload</button>
+      <span class="muted small">PNG, JPEG, PDF or TXT · max {{ max_mb }} MB</span>
+    </form>
+    {% endif %}
+  </section>
+
+  <aside>
+    <section class="card">
+      <h2>Update status</h2>
+      {% if next_statuses %}
+      <form method="post" action="/tickets/{{ ticket.id }}/status" class="status-form">
+        {% for s in next_statuses %}
+        <button class="btn btn-block" name="new_status" value="{{ s }}">Move to {{ s }}</button>
+        {% endfor %}
+      </form>
+      {% else %}
+      <p class="muted small">{% if ticket.status == 'Closed' %}This ticket is closed.{% else %}Waiting on the support team.{% endif %}</p>
+      {% endif %}
+    </section>
+    <section class="card">
+      <h2>History</h2>
+      <ol class="history">
+        {% for h in ticket.history %}
+        <li><strong>{{ h.to_status }}</strong>
+          <span class="muted small">{% if h.from_status %}from {{ h.from_status }} · {% endif %}{{ h.changed_by.username }} · {{ h.changed_at.strftime('%d %b %H:%M') }}</span></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </aside>
+</div>
+{% endblock %}

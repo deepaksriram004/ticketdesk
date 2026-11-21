@@ -14,6 +14,7 @@ AWS_REGION=${region}
 ECR_REGISTRY=${ecr_registry}
 IMAGE=${image}
 DB_SECRET_ARN=${db_secret_arn}
+APP_SECRET_ARN=${app_secret_arn}
 DB_HOST=${db_host}
 DB_PORT=${db_port}
 DB_NAME=${db_name}
@@ -36,6 +37,13 @@ DB_USER=$(echo "$SECRET_JSON" | jq -r .username)
 DB_PASS=$(echo "$SECRET_JSON" | jq -r .password)
 DB_PASS_ENC=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$DB_PASS")
 
+APP_JSON=$(aws secretsmanager get-secret-value \
+  --region "$AWS_REGION" --secret-id "$APP_SECRET_ARN" \
+  --query SecretString --output text)
+ADMIN_USER=$(echo "$APP_JSON" | jq -r .admin_username)
+ADMIN_PASS=$(echo "$APP_JSON" | jq -r .admin_password)
+SESSION_SECRET=$(echo "$APP_JSON" | jq -r .session_secret)
+
 aws ecr get-login-password --region "$AWS_REGION" \
   | docker login --username AWS --password-stdin "$ECR_REGISTRY"
 docker pull "$IMAGE"
@@ -46,9 +54,10 @@ docker rm -f ticketdesk 2>/dev/null || true
 docker run -d --name ticketdesk --restart unless-stopped \
   -p 80:"$CONTAINER_PORT" \
   -e DATABASE_URL="postgresql://$DB_USER:$DB_PASS_ENC@$DB_HOST:$DB_PORT/$DB_NAME" \
-  -e DB_HOST="$DB_HOST" -e DB_PORT="$DB_PORT" -e DB_NAME="$DB_NAME" \
-  -e DB_USER="$DB_USER" -e DB_PASSWORD="$DB_PASS" \
+  -e APP_ENV=production -e STORAGE_BACKEND=s3 \
   -e S3_BUCKET="$S3_BUCKET" -e AWS_REGION="$AWS_REGION" \
+  -e ADMIN_USERNAME="$ADMIN_USER" -e ADMIN_PASSWORD="$ADMIN_PASS" \
+  -e SESSION_SECRET="$SESSION_SECRET" \
   --log-driver awslogs \
   --log-opt awslogs-region="$AWS_REGION" \
   --log-opt awslogs-group="$LOG_GROUP" \

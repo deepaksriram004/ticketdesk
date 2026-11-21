@@ -48,9 +48,9 @@ data "aws_iam_policy_document" "app" {
     resources = [var.ecr_repository_arn]
   }
   statement {
-    sid       = "ReadDbSecret"
+    sid       = "ReadOwnSecrets"
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.db_secret_arn]
+    resources = [var.db_secret_arn, var.app_secret_arn]
   }
   statement {
     sid       = "AttachmentsReadWrite"
@@ -109,7 +109,8 @@ resource "aws_instance" "app" {
     ecr_registry   = split("/", var.ecr_repository_url)[0]
     image          = "${var.ecr_repository_url}:${var.image_tag}"
     db_secret_arn  = var.db_secret_arn
-    db_host        = var.db_host
+    app_secret_arn = var.app_secret_arn
+    db_host       = var.db_host
     db_port        = var.db_port
     db_name        = var.db_name
     bucket_name    = var.bucket_name

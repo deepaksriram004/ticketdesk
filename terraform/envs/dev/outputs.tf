@@ -22,6 +22,11 @@ output "db_secret_arn" {
   value = module.rds.master_secret_arn
 }
 
+output "app_secret_name" {
+  description = "Read the admin password with: aws secretsmanager get-secret-value --secret-id <this> --query SecretString --output text"
+  value       = module.secrets.app_secret_name
+}
+
 output "lambda_function" {
   value = module.lambda.function_name
 }

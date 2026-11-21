@@ -46,6 +46,11 @@ module "s3" {
   name   = local.name
 }
 
+module "secrets" {
+  source = "../../modules/secrets"
+  name   = local.name
+}
+
 module "ecr" {
   source = "../../modules/ecr"
   name   = local.name
@@ -68,6 +73,7 @@ module "ec2" {
   ecr_repository_url = module.ecr.repository_url
   ecr_repository_arn = module.ecr.repository_arn
   db_secret_arn      = module.rds.master_secret_arn
+  app_secret_arn     = module.secrets.app_secret_arn
   db_host            = module.rds.endpoint
   db_port            = module.rds.port
   db_name            = module.rds.db_name
