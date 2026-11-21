@@ -1,0 +1,77 @@
+terraform {
+  required_version = ">= 1.10"
+  required_providers {
+    aws     = { source = "hashicorp/aws", version = "~> 5.0" }
+    random  = { source = "hashicorp/random", version = "~> 3.6" }
+    archive = { source = "hashicorp/archive", version = "~> 2.4" }
+  }
+}
+
+provider "aws" {
+  region = var.region
+  default_tags {
+    tags = {
+      Project   = "TicketDesk"
+      Env       = "dev"
+      ManagedBy = "Terraform"
+    }
+  }
+}
+
+locals {
+  name = "ticketdesk"
+}
+
+module "network" {
+  source = "../../modules/network"
+  name   = local.name
+}
+
+module "security" {
+  source             = "../../modules/security"
+  name               = local.name
+  vpc_id             = module.network.vpc_id
+  allowed_http_cidrs = var.allowed_http_cidrs
+}
+
+module "rds" {
+  source             = "../../modules/rds"
+  name               = local.name
+  private_subnet_ids = module.network.private_subnet_ids
+  rds_sg_id          = module.security.rds_sg_id
+}
+
+module "s3" {
+  source = "../../modules/s3"
+  name   = local.name
+}
+
+module "ecr" {
+  source = "../../modules/ecr"
+  name   = local.name
+}
+
+module "lambda" {
+  source     = "../../modules/lambda"
+  name       = local.name
+  source_dir = "${path.root}/../../../lambda/file_processor"
+  bucket_arn = module.s3.bucket_arn
+  bucket_id  = module.s3.bucket_id
+}
+
+module "ec2" {
+  source             = "../../modules/ec2"
+  name               = local.name
+  instance_type      = var.instance_type
+  subnet_id          = module.network.public_subnet_ids[0]
+  app_sg_id          = module.security.app_sg_id
+  ecr_repository_url = module.ecr.repository_url
+  ecr_repository_arn = module.ecr.repository_arn
+  db_secret_arn      = module.rds.master_secret_arn
+  db_host            = module.rds.endpoint
+  db_port            = module.rds.port
+  db_name            = module.rds.db_name
+  bucket_name        = module.s3.bucket_name
+  bucket_arn         = module.s3.bucket_arn
+  container_port     = var.container_port
+}

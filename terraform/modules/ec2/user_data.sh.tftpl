@@ -1,0 +1,83 @@
+#!/bin/bash
+# Bootstraps the TicketDesk host. Rendered by Terraform templatefile().
+set -euxo pipefail
+
+dnf update -y
+dnf install -y docker jq
+systemctl enable --now docker
+
+mkdir -p /opt/ticketdesk
+
+# Non-secret config. The DB password is NOT written here.
+cat > /opt/ticketdesk/config.env <<'EOF'
+AWS_REGION=${region}
+ECR_REGISTRY=${ecr_registry}
+IMAGE=${image}
+DB_SECRET_ARN=${db_secret_arn}
+DB_HOST=${db_host}
+DB_PORT=${db_port}
+DB_NAME=${db_name}
+S3_BUCKET=${bucket_name}
+LOG_GROUP=${log_group}
+CONTAINER_PORT=${container_port}
+EOF
+
+# start.sh: fetches the DB secret at runtime (via instance role), pulls the
+# latest image and (re)starts the container. Used by systemd and by CI/CD deploys.
+cat > /opt/ticketdesk/start.sh <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+source /opt/ticketdesk/config.env
+
+SECRET_JSON=$(aws secretsmanager get-secret-value \
+  --region "$AWS_REGION" --secret-id "$DB_SECRET_ARN" \
+  --query SecretString --output text)
+DB_USER=$(echo "$SECRET_JSON" | jq -r .username)
+DB_PASS=$(echo "$SECRET_JSON" | jq -r .password)
+DB_PASS_ENC=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$DB_PASS")
+
+aws ecr get-login-password --region "$AWS_REGION" \
+  | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+docker pull "$IMAGE"
+
+docker rm -f ticketdesk 2>/dev/null || true
+
+# Secrets passed as env vars to the container process only (never written to disk)
+docker run -d --name ticketdesk --restart unless-stopped \
+  -p 80:"$CONTAINER_PORT" \
+  -e DATABASE_URL="postgresql://$DB_USER:$DB_PASS_ENC@$DB_HOST:$DB_PORT/$DB_NAME" \
+  -e DB_HOST="$DB_HOST" -e DB_PORT="$DB_PORT" -e DB_NAME="$DB_NAME" \
+  -e DB_USER="$DB_USER" -e DB_PASSWORD="$DB_PASS" \
+  -e S3_BUCKET="$S3_BUCKET" -e AWS_REGION="$AWS_REGION" \
+  --log-driver awslogs \
+  --log-opt awslogs-region="$AWS_REGION" \
+  --log-opt awslogs-group="$LOG_GROUP" \
+  --log-opt awslogs-stream="ticketdesk-$(hostname)" \
+  "$IMAGE"
+SCRIPT
+chmod 700 /opt/ticketdesk/start.sh
+
+# systemd unit -> app starts on boot; restart verified with `systemctl restart ticketdesk`
+cat > /etc/systemd/system/ticketdesk.service <<'UNIT'
+[Unit]
+Description=TicketDesk container
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/ticketdesk/start.sh
+ExecStop=/usr/bin/docker stop ticketdesk
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+# First boot: the image may not be in ECR yet (CI pushes it). Don't fail user-data.
+systemctl enable ticketdesk
+systemctl start ticketdesk || echo "Image not available yet - CI/CD deploy will start the service"

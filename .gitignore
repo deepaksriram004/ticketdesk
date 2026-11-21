@@ -1,0 +1,31 @@
+# Terraform – state and vars can contain secrets, never commit them
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+*.tfplan
+.terraform.lock.hcl.bak
+
+# Build artifacts
+build/
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform plan files
+*.plan
+build/
