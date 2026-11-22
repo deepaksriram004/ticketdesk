@@ -57,8 +57,8 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["*"] # Describe* does not support resource scoping
   }
   statement {
-    sid       = "RestartAppViaSsm"
-    actions   = ["ssm:SendCommand"]
+    sid     = "RestartAppViaSsm"
+    actions = ["ssm:SendCommand"]
     resources = [
       var.instance_arn,
       "arn:aws:ssm:${data.aws_region.current.name}::document/AWS-RunShellScript",
