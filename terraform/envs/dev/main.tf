@@ -62,6 +62,26 @@ module "lambda" {
   source_dir = "${path.root}/../../../lambda/file_processor"
   bucket_arn = module.s3.bucket_arn
   bucket_id  = module.s3.bucket_id
+  # SNS email notification on every processed attachment
+  sns_topic_arn = module.monitoring.sns_topic_arn
+}
+
+module "monitoring" {
+  source               = "../../modules/monitoring"
+  name                 = local.name
+  alert_email          = var.alert_email
+  instance_id          = module.ec2.instance_id
+  db_identifier        = module.rds.identifier
+  lambda_function_name = "${local.name}-file-processor"
+  app_log_group        = module.ec2.log_group_name
+}
+
+module "cicd" {
+  source             = "../../modules/cicd"
+  name               = local.name
+  github_repo        = var.github_repo
+  ecr_repository_arn = module.ecr.repository_arn
+  instance_arn       = module.ec2.instance_arn
 }
 
 module "ec2" {

@@ -39,6 +39,17 @@ def test_handler_tags_object_and_decodes_key():
     assert {"Key": "status", "Value": "validated"} in tags
 
 
+def test_sns_notification_sent_when_topic_configured():
+    handler.s3 = MagicMock()
+    handler.sns = MagicMock()
+    handler.SNS_TOPIC_ARN = "arn:aws:sns:ap-southeast-2:123:topic"
+    handler.s3.head_object.return_value = {"ContentLength": 10, "ContentType": "image/png"}
+    handler.lambda_handler(_event("attachments/7/abc-shot.png"), None)
+    kwargs = handler.sns.publish.call_args.kwargs
+    assert "ticket #7" in kwargs["Subject"] and "validated" in kwargs["Subject"]
+    handler.SNS_TOPIC_ARN = ""
+
+
 def test_handler_counts_errors_without_crashing():
     handler.s3 = MagicMock()
     handler.s3.head_object.side_effect = Exception("boom")

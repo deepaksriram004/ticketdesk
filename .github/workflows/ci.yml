@@ -1,0 +1,76 @@
+# CI: runs on every push and pull request. No AWS access needed.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit & API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Install dependencies
+        run: pip install -r app/requirements.txt pytest httpx
+      - name: App tests (FastAPI + SQLite + local storage)
+        run: python -m pytest tests -v
+      - name: Lambda tests
+        working-directory: lambda/file_processor
+        run: python -m pytest -v
+
+  terraform:
+    name: Terraform fmt & validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - name: Format check
+        run: terraform fmt -check -recursive terraform
+      - name: Validate
+        working-directory: terraform/envs/dev
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan (fails the build if any secret is committed)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: secret
+          exit-code: "1"
+          format: table
+      - name: Terraform misconfiguration scan (report)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: terraform
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          format: table
+      - name: Build image
+        run: docker build --provenance=false -t ticketdesk-app:ci ./app
+      - name: Container image vulnerability scan (report)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ticketdesk-app:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table

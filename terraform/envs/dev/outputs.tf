@@ -27,6 +27,15 @@ output "app_secret_name" {
   value       = module.secrets.app_secret_name
 }
 
+output "github_deploy_role_arn" {
+  description = "Put this in GitHub: Settings > Secrets and variables > Actions > Variables > AWS_ROLE_ARN"
+  value       = module.cicd.deploy_role_arn
+}
+
+output "dashboard_url" {
+  value = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards/dashboard/${module.monitoring.dashboard_name}"
+}
+
 output "lambda_function" {
   value = module.lambda.function_name
 }

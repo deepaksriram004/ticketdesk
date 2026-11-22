@@ -110,7 +110,7 @@ resource "aws_instance" "app" {
     image          = "${var.ecr_repository_url}:${var.image_tag}"
     db_secret_arn  = var.db_secret_arn
     app_secret_arn = var.app_secret_arn
-    db_host       = var.db_host
+    db_host        = var.db_host
     db_port        = var.db_port
     db_name        = var.db_name
     bucket_name    = var.bucket_name

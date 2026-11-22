@@ -39,6 +39,14 @@ data "aws_iam_policy_document" "lambda" {
     actions   = ["s3:GetObject", "s3:GetObjectTagging", "s3:PutObjectTagging"]
     resources = ["${var.bucket_arn}/${var.prefix}*"]
   }
+  dynamic "statement" {
+    for_each = var.sns_topic_arn == "" ? [] : [1]
+    content {
+      sid       = "PublishNotifications"
+      actions   = ["sns:Publish"]
+      resources = [var.sns_topic_arn]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "lambda" {
@@ -61,6 +69,7 @@ resource "aws_lambda_function" "processor" {
     variables = {
       MAX_FILE_MB   = tostring(var.max_file_mb)
       ALLOWED_TYPES = join(",", var.allowed_content_types)
+      SNS_TOPIC_ARN = var.sns_topic_arn
     }
   }
 

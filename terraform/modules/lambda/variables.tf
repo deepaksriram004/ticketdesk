@@ -20,6 +20,12 @@ variable "prefix" {
   default     = "attachments/"
 }
 
+variable "sns_topic_arn" {
+  description = "SNS topic for attachment notifications (empty = disabled)"
+  type        = string
+  default     = ""
+}
+
 variable "max_file_mb" {
   type    = number
   default = 10

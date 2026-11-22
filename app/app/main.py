@@ -27,16 +27,23 @@ BASE_DIR = Path(__file__).parent
 
 
 def seed_admin():
-    """Create the first admin from ADMIN_PASSWORD (from Secrets Manager on AWS)."""
+    """Secrets Manager is the source of truth for the admin password.
+    Creates the admin on first start; if the secret was rotated, updates the stored hash."""
     if not settings.ADMIN_PASSWORD:
         log.warning("ADMIN_PASSWORD not set - admin user not seeded")
         return
     with SessionLocal() as db:
-        if not db.scalar(select(User).where(User.username == settings.ADMIN_USERNAME)):
+        admin = db.scalar(select(User).where(User.username == settings.ADMIN_USERNAME))
+        if not admin:
             db.add(User(username=settings.ADMIN_USERNAME,
                         password_hash=hash_password(settings.ADMIN_PASSWORD), role=ADMIN))
             db.commit()
             log_event(log, "admin user seeded", username=settings.ADMIN_USERNAME)
+        elif not verify_password(settings.ADMIN_PASSWORD, admin.password_hash):
+            admin.password_hash = hash_password(settings.ADMIN_PASSWORD)
+            admin.role = ADMIN
+            db.commit()
+            log_event(log, "admin password synced from secret (rotation)", username=admin.username)
 
 
 @asynccontextmanager

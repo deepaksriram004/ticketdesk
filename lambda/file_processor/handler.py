@@ -19,6 +19,8 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 s3 = boto3.client("s3")
+sns = boto3.client("sns")
+SNS_TOPIC_ARN = os.environ.get("SNS_TOPIC_ARN", "")
 
 MAX_FILE_MB = float(os.environ.get("MAX_FILE_MB", "10"))
 ALLOWED_TYPES = {
@@ -67,7 +69,28 @@ def process_record(record: dict) -> dict:
         "reason": reason,
     }
     logger.info(json.dumps(result))
+    notify(result)
     return result
+
+
+def notify(result: dict) -> None:
+    """Email notification via SNS. Best effort: never fails the processing."""
+    if not SNS_TOPIC_ARN:
+        return
+    parts = result["key"].split("/")
+    ticket = parts[1] if len(parts) > 2 else "?"
+    try:
+        sns.publish(
+            TopicArn=SNS_TOPIC_ARN,
+            Subject=f"TicketDesk: attachment {result['status']} on ticket #{ticket}"[:100],
+            Message=(
+                f"A file was uploaded to ticket #{ticket}.\n\n"
+                f"File: {parts[-1]}\nType: {result['content_type']}\n"
+                f"Size: {result['size_bytes']} bytes\nResult: {result['status']} ({result['reason']})\n"
+            ),
+        )
+    except Exception:
+        logger.exception("SNS notification failed")
 
 
 def lambda_handler(event, context):
