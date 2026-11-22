@@ -49,28 +49,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          trivy --version
       - name: Secret scan (fails the build if any secret is committed)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: fs
-          scanners: secret
-          exit-code: "1"
-          format: table
+        run: trivy fs --scanners secret --exit-code 1 --format table .
       - name: Terraform misconfiguration scan (report)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: terraform
-          severity: HIGH,CRITICAL
-          exit-code: "0"
-          format: table
+        run: trivy config --severity HIGH,CRITICAL --exit-code 0 --format table terraform
       - name: Build image
         run: docker build --provenance=false -t ticketdesk-app:ci ./app
       - name: Container image vulnerability scan (report)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ticketdesk-app:ci
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "0"
-          format: table
+        run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 --format table ticketdesk-app:ci
