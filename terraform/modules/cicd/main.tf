@@ -22,11 +22,12 @@ data "aws_iam_policy_document" "trust" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Only the main branch of this one repository can assume the role
+    # Only workflows in this one repository can assume the role
+    # (the deploy workflow itself only runs on the main branch)
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = ["repo:${var.github_repo}:*"]
     }
   }
 }
@@ -56,8 +57,8 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["*"] # Describe* does not support resource scoping
   }
   statement {
-    sid     = "RestartAppViaSsm"
-    actions = ["ssm:SendCommand"]
+    sid       = "RestartAppViaSsm"
+    actions   = ["ssm:SendCommand"]
     resources = [
       var.instance_arn,
       "arn:aws:ssm:${data.aws_region.current.name}::document/AWS-RunShellScript",
