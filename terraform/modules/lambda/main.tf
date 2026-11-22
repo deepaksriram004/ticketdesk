@@ -5,7 +5,7 @@ data "archive_file" "zip" {
   type        = "zip"
   source_dir  = var.source_dir
   output_path = "${path.root}/build/file_processor.zip"
-  excludes    = ["test_handler.py", "__pycache__"]
+  excludes    = ["test_handler.py", "__pycache__", "__pycache__/handler.cpython-312.pyc", ".pytest_cache"]
 }
 
 resource "aws_cloudwatch_log_group" "lambda" {
