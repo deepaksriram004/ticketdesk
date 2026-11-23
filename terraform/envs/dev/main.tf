@@ -101,3 +101,9 @@ module "ec2" {
   bucket_arn         = module.s3.bucket_arn
   container_port     = var.container_port
 }
+
+module "cdn" {
+  source        = "../../modules/cdn"
+  name          = local.name
+  origin_domain = module.ec2.public_dns
+}

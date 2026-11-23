@@ -47,3 +47,7 @@ output "app_log_group" {
 output "lambda_log_group" {
   value = module.lambda.log_group_name
 }
+
+output "https_url" {
+  value = module.cdn.https_url
+}
