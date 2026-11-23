@@ -51,3 +51,7 @@ output "lambda_log_group" {
 output "https_url" {
   value = module.cdn.https_url
 }
+
+output "eb_url" {
+  value = module.beanstalk.eb_url
+}

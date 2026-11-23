@@ -107,3 +107,20 @@ module "cdn" {
   name          = local.name
   origin_domain = module.ec2.public_dns
 }
+
+module "beanstalk" {
+  source             = "../../modules/beanstalk"
+  name               = local.name
+  vpc_id             = module.network.vpc_id
+  subnet_ids         = module.network.public_subnet_ids
+  app_sg_id          = module.security.app_sg_id
+  image              = "${module.ecr.repository_url}:latest"
+  ecr_repository_arn = module.ecr.repository_arn
+  db_secret_arn      = module.rds.master_secret_arn
+  app_secret_arn     = module.secrets.app_secret_arn
+  db_host            = module.rds.endpoint
+  db_port            = module.rds.port
+  db_name            = module.rds.db_name
+  bucket_name        = module.s3.bucket_name
+  bucket_arn         = module.s3.bucket_arn
+}
