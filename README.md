@@ -21,8 +21,8 @@ Secrets Manager holds DB credentials · CloudWatch holds app + Lambda logs · EC
 | `lambda/file_processor/` | Member 1 | Lambda code + unit tests |
 | `app/` | Member 1 | Provided FastAPI app + Dockerfile |
 | `.github/workflows/` | Member 2 | CI/CD pipeline |
-| `tests/` | Member 3 | API tests, test cases, security validation |
-| `docs/` | Member 3 | POC document |
+| `tests/` | Member 1 | API tests, test cases, security validation |
+| `docs/` | Member 1 | POC document |
 
 ## Deploy (first time)
 Prereqs: AWS CLI configured, Terraform >= 1.10, Docker.
